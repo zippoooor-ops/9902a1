@@ -21,7 +21,7 @@ namespace ProteinWeb
         Vector3 spawn; Quaternion spawnRotation;
         float pitch, gravity, feedbackUntil, shownProgress;
         int inputAfterFrame;
-        bool active;
+        bool active, feedbackError;
         Vector3 wristDown=new Vector3(-.29f,-1.05f,.65f);
         Vector3 wristUp=new Vector3(-.24f,-.20f,.80f);
 
@@ -77,13 +77,14 @@ namespace ProteinWeb
                     else if(candidate) PickUp(candidate);
                 }
             }
+            // ITERATION 1: product-side floating label removed (tutor feedback: redundant with the wrist).
+            // The wrist smartwatch is now the single diegetic source of protein information.
+            // ITERATION 2: colour-code items green/red/grey to show whether they fit the remaining goal (peer feedback).
+            int remaining = target - Total;
             foreach(var p in products)
             {
-                if(!p.label) continue;
-                Vector3 point=p.transform.position+Vector3.up*p.labelHeight;
-                bool visible=active && !Held && p==candidate;
-                p.label.gameObject.SetActive(visible);
-                if(visible) { p.label.position=point; p.label.rotation=Quaternion.LookRotation(point-view.transform.position); }
+                if(p.label) p.label.gameObject.SetActive(false);
+                if(p != Held) p.SetFitHighlight(remaining, target, p.Counted);
             }
             bool feedback=Time.unscaledTime<feedbackUntil;
             bool show=active && (feedback || (keyboard!=null && keyboard.fKey.isPressed));
@@ -91,7 +92,8 @@ namespace ProteinWeb
             shownProgress=Mathf.MoveTowards(shownProgress,Mathf.Clamp01((float)Total/target),Time.unscaledDeltaTime*.7f);
             progress.fillAmount=shownProgress;
             glow.fillAmount=shownProgress;
-            glow.color=new Color(.2f,1,.5f,feedback?.25f+.15f*Mathf.Sin(Time.unscaledTime*10):.08f);
+            Color fb=feedbackError?new Color(1f,.35f,.3f):new Color(.2f,1,.5f);
+            glow.color=new Color(fb.r,fb.g,fb.b,feedback?.25f+.15f*Mathf.Sin(Time.unscaledTime*10):.08f);
             if(!feedback) gainText.text=Total>=target?"Goal Reached":"Hold F to View";
         }
         public bool PickUp(ProteinProduct product)
@@ -101,7 +103,12 @@ namespace ProteinWeb
             if(!product.Counted)
             {
                 product.Counted=true; Total+=Mathf.Max(0,product.grams);
-                feedbackUntil=Time.unscaledTime+2.8f; gainText.text="+"+product.grams+"g Protein"; RefreshText();
+                feedbackError=false; feedbackUntil=Time.unscaledTime+2.8f; gainText.text="+"+product.grams+"g Protein"; RefreshText();
+            }
+            else
+            {
+                // ITERATION 1: explicit feedback for already-counted items (was previously silent).
+                feedbackError=true; feedbackUntil=Time.unscaledTime+1.6f; gainText.text="Already Counted";
             }
             return true;
         }
