@@ -29,6 +29,14 @@ namespace ProteinWeb
         {
             spawn=transform.position; spawnRotation=transform.rotation;
             foreach(var p in products) p.Initialize();
+            // V3: first-use colour guide in the menu description (survey feedback: "add a short colour meaning guide").
+            if(menu)
+            {
+                var desc=menu.transform.Find("Description");
+                var descText=desc?desc.GetComponent<Text>():null;
+                if(descText!=null)
+                    descText.text="Explore the shelves and pick up products to reach your daily 140g protein.\n\nGreen = fits your goal   |   Red = would overshoot   |   Grey = already counted";
+            }
             Pause(); RefreshText();
         }
         public void Begin()
@@ -77,13 +85,20 @@ namespace ProteinWeb
                     else if(candidate) PickUp(candidate);
                 }
             }
-            // ITERATION 1: product-side floating label removed (tutor feedback: redundant with the wrist).
-            // The wrist smartwatch is now the single diegetic source of protein information.
-            // ITERATION 2: colour-code items green/red/grey to show whether they fit the remaining goal (peer feedback).
+            // V2: product-side protein label removed (tutor feedback: redundant with the wrist).
+            // V3: re-show a short STATUS label ("Fits goal"/"Over goal"/"Done") so colour is not the only cue (peer feedback: Ziyi).
             int remaining = target - Total;
             foreach(var p in products)
             {
-                if(p.label) p.label.gameObject.SetActive(false);
+                bool aim = active && !Held && p == candidate;
+                string status = p.Counted ? "Done" : (remaining<=0 ? "Goal reached" : (p.grams<=remaining ? "Fits goal" : "Over goal"));
+                p.SetLabel(aim, status);
+                if(aim && p.label)
+                {
+                    Vector3 point=p.transform.position+Vector3.up*p.labelHeight;
+                    p.label.position=point;
+                    p.label.rotation=Quaternion.LookRotation(point-view.transform.position);
+                }
                 if(p != Held) p.SetFitHighlight(remaining, target, p.Counted);
             }
             bool feedback=Time.unscaledTime<feedbackUntil;

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 namespace ProteinWeb
 {
     public class ProteinProduct : MonoBehaviour
@@ -15,6 +16,7 @@ namespace ProteinWeb
         bool[] colliderStates;
         Renderer[] renderers;
         Color[] baseColors;
+        Text labelText;
 
         public void Initialize()
         {
@@ -26,6 +28,7 @@ namespace ProteinWeb
             renderers=GetComponentsInChildren<Renderer>();
             baseColors=new Color[renderers.Length];
             for(int i=0;i<renderers.Length;i++) baseColors[i]=ReadBaseColor(renderers[i]);
+            if(label) labelText=label.GetComponentInChildren<Text>(true);
         }
 
         static Color ReadBaseColor(Renderer r)
@@ -38,24 +41,31 @@ namespace ProteinWeb
             return Color.white;
         }
 
-        // ITERATION 2: colour coding (peer feedback).
-        // green = fits the remaining protein goal, red = would overshoot, grey = already counted / goal reached.
+        // V3: stronger, more distinct colours so green/red are obvious at a glance.
         public void SetFitHighlight(int remaining, int target, bool counted)
         {
             if(renderers==null) return;
             Color goal;
-            if(counted || remaining<=0) goal=new Color(.6f,.6f,.6f,1f);
-            else if(grams<=remaining) goal=new Color(.35f,.9f,.45f,1f);
-            else goal=new Color(.95f,.4f,.4f,1f);
+            if(counted || remaining<=0) goal=new Color(.55f,.55f,.55f,1f);       // done
+            else if(grams<=remaining) goal=new Color(.10f,.85f,.20f,1f);          // fits -> strong green
+            else goal=new Color(.95f,.15f,.10f,1f);                               // over -> strong red
             for(int i=0;i<renderers.Length;i++)
             {
                 var r=renderers[i];
                 if(r==null) continue;
-                var c=Color.Lerp(baseColors[i],goal,.65f);
+                var c=Color.Lerp(baseColors[i],goal,.82f);
                 var m=r.material;
                 if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",c);
                 if(m.HasProperty("_Color")) m.SetColor("_Color",c);
             }
+        }
+
+        // V3: show a short non-colour status label ("Fits goal" / "Over goal" / "Done").
+        public void SetLabel(bool visible, string status)
+        {
+            if(!label) return;
+            label.gameObject.SetActive(visible);
+            if(visible && labelText) labelText.text=status;
         }
 
         void RestoreBaseColors()
