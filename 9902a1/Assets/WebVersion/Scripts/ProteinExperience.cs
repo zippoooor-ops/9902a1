@@ -35,7 +35,7 @@ namespace ProteinWeb
                 var desc=menu.transform.Find("Description");
                 var descText=desc?desc.GetComponent<Text>():null;
                 if(descText!=null)
-                    descText.text="Explore the shelves and pick up products to reach your daily 140g protein.\n\nGreen = fits your goal   |   Red = would overshoot   |   Grey = already counted";
+                    descText.text="Explore the shelves and pick up products to reach your daily 140g protein goal. Each item counts once, and putting it back does not reduce your total.\n\nGreen = fits your goal   |   Red = would overshoot   |   Grey = already counted";
             }
             Pause(); RefreshText();
         }
